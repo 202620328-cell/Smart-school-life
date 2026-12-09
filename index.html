@@ -40,29 +40,77 @@ dialog{border:0;border-radius:18px;padding:22px;width:min(440px,calc(100% - 28px
 <nav><button onclick="go('home')">⌂ 홈</button><button onclick="go('timetable')">▦ 시간표</button><button onclick="go('supplies')">✓ 준비물</button><button onclick="go('materials')">▤ 자료실</button><button onclick="go('events')">☷ 일정</button><button onclick="go('alerts')">♧ 알림</button><button onclick="go('settings')">⚙ 설정</button></nav>
 <dialog id="modal"><form method="dialog" id="entryForm"><h3 id="modalTitle">추가</h3><div id="formFields" class="formgrid"></div><div class="row" style="justify-content:flex-end;margin-top:16px"><button type="button" class="secondary" onclick="modal.close()">취소</button><button type="submit">저장하기</button></div></form></dialog>
 <script>
-const days=['월','화','수','목','금'];let data=JSON.parse(localStorage.getItem('schoolLifeData')||'{"lessons":[],"supplies":[],"materials":[],"events":[]}');let edit=null;
+const days=['월','화','수','목','금'];
+let data=JSON.parse(localStorage.getItem('schoolLifeData')||'{"lessons":[],"supplies":[],"materials":[],"events":[]}');
+let edit=null;
+
+// 준비물은 supplies로 연결하고 다른 기능은 기존 방식 유지
+function listKey(type){
+return type==='supply'?'supplies':type+'s';
+}
+
 function save(){localStorage.setItem('schoolLifeData',JSON.stringify(data));render()}
 function go(id){document.getElementById(id).scrollIntoView({behavior:'smooth',block:'start'})}
 function field(label,name,type='text',opts=''){return `<label>${label}${type==='select'?`<select name="${name}" required>${opts}</select>`:`<input name="${name}" type="${type}" ${type==='text'?'':'required'}>`}</label>`}
-function openForm(type,id=null){edit=id;let obj=id!==null?data[type+'s'].find(x=>x.id===id):{};let fields='';
+
+function openForm(type,id=null){
+edit=id;
+let obj=id!==null?data[listKey(type)].find(x=>x.id===id):{};
+let fields='';
 if(type==='lesson')fields=field('요일','day','select',days.map(d=>`<option ${obj.day===d?'selected':''}>${d}</option>`).join(''))+field('교시','period','number')+field('과목','subject')+field('장소 / 메모','note');
 if(type==='supply')fields=field('준비물 이름','name')+field('날짜','date','date');
 if(type==='material')fields=field('자료 이름','name')+field('과목','subject')+field('링크 / 위치','url')+field('메모','note');
-if(type==='event')fields=field('일정 이름','name')+field('날짜','date','date')+field('종류','kind','select',['시험','수행평가','과제','약속','기타'].map(x=>`<option>${x}</option>`).join(''))+field('메모','note');
+if(type==='event')fields=field('일정 이름','name')+field('날짜','date','date')+field('종류','kind','select',['시험','수행평가','과제','약속','기타'].map(x=>`<option>${x}</option>`).join(''));
 document.getElementById('modalTitle').textContent=(id!==null?'수정':'추가')+(type==='lesson'?' · 수업':type==='supply'?' · 준비물':type==='material'?' · 수업 자료':' · 일정');
 document.getElementById('formFields').innerHTML=fields;
 if(obj&&Object.keys(obj).length)Object.entries(obj).forEach(([k,v])=>{let el=document.querySelector(`[name="${k}"]`);if(el)el.value=v});
-document.getElementById('entryForm').onsubmit=e=>{e.preventDefault();let o=Object.fromEntries(new FormData(e.target));let arr=data[type+'s'];if(id!==null){Object.assign(arr.find(x=>x.id===id),o)}else arr.push({id:Date.now(),...o,done:false});save();modal.close()};modal.showModal()}
-function del(type,id){if(confirm('삭제할까요?')){data[type+'s']=data[type+'s'].filter(x=>x.id!==id);save()}}
-function render(){let today=new Date().toLocaleDateString('ko-KR',{weekday:'short'}).replace('요일','');let todays=data.lessons.filter(x=>x.day===today).sort((a,b)=>a.period-b.period);document.getElementById('lessonCount').textContent=todays.length;document.getElementById('todoCount').textContent=data.supplies.filter(x=>!x.done).length;document.getElementById('eventCount').textContent=data.events.filter(x=>x.date>=new Date().toISOString().slice(0,10)).length;
+document.getElementById('entryForm').onsubmit=e=>{
+e.preventDefault();
+let o=Object.fromEntries(new FormData(e.target));
+let arr=data[listKey(type)];
+if(id!==null){Object.assign(arr.find(x=>x.id===id),o)}
+else arr.push({id:Date.now(),...o,done:false});
+save();
+modal.close()
+};
+modal.showModal()
+}
+
+function del(type,id){
+if(confirm('삭제할까요?')){
+let key=listKey(type);
+data[key]=data[key].filter(x=>x.id!==id);
+save()
+}
+}
+
+function render(){
+let today=new Date().toLocaleDateString('ko-KR',{weekday:'short'}).replace('요일','');
+let todays=data.lessons.filter(x=>x.day===today).sort((a,b)=>a.period-b.period);
+document.getElementById('lessonCount').textContent=todays.length;
+document.getElementById('todoCount').textContent=data.supplies.filter(x=>!x.done).length;
+document.getElementById('eventCount').textContent=data.events.filter(x=>x.date>=new Date().toISOString().slice(0,10)).length;
+
 document.getElementById('todayLessons').innerHTML=todays.length?todays.map(x=>`<div class="item"> <b>${x.period}교시 · ${esc(x.subject)}</b><small>${esc(x.note||'')}</small></div>`).join(''):'<div class="empty">오늘 등록된 수업이 없어요.</div>';
+
 document.getElementById('homeSupplies').innerHTML=data.supplies.filter(x=>!x.done).slice(0,3).map(x=>`<div class="item">🎒 ${esc(x.name)} <small>${esc(x.date||'')}</small></div>`).join('')||'<div class="empty">챙길 준비물이 없어요.</div>';
+
 document.getElementById('homeEvents').innerHTML=data.events.filter(x=>x.date>=new Date().toISOString().slice(0,10)).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,3).map(x=>`<div class="item">🗓️ ${esc(x.name)} <small>${esc(x.date)}</small></div>`).join('')||'<div class="empty">예정된 일정이 없어요.</div>';
+
 document.getElementById('timetableList').innerHTML=days.map(d=>`<div class="day"><b>${d}요일</b>${data.lessons.filter(x=>x.day===d).sort((a,b)=>a.period-b.period).map(x=>`<div class="lesson" onclick="openForm('lesson',${x.id})">${x.period}교시 ${esc(x.subject)}</div>`).join('')}</div>`).join('');
-let s=(document.getElementById('supplySearch')?.value||'').toLowerCase();document.getElementById('supplyList').innerHTML=data.supplies.filter(x=>x.name.toLowerCase().includes(s)).map(x=>`<div class="item"><label><input type="checkbox" ${x.done?'checked':''} onchange="toggle('supplies',${x.id})"> <span class="${x.done?'done':''}">${esc(x.name)}</span> <small>${esc(x.date||'')}</small></label><button class="secondary" onclick="openForm('supply',${x.id})">수정</button><button class="danger" onclick="del('supply',${x.id})">삭제</button></div>`).join('')||'<div class="empty">등록된 준비물이 없어요.</div>';
-let m=(document.getElementById('materialSearch')?.value||'').toLowerCase();document.getElementById('materialList').innerHTML=data.materials.filter(x=>(x.name+x.subject).toLowerCase().includes(m)).map(x=>`<div class="item"><div><b>${esc(x.name)}</b><small> · ${esc(x.subject||'')}</small><br><small>${esc(x.note||'')}</small></div><div>${x.url?`<a href="${safeUrl(x.url)}" target="_blank" rel="noopener">열기</a>`:''} <button class="secondary" onclick="openForm('material',${x.id})">수정</button><button class="danger" onclick="del('material',${x.id})">삭제</button></div></div>`).join('')||'<div class="empty">등록된 자료가 없어요.</div>';
-let q=(document.getElementById('eventSearch')?.value||'').toLowerCase();document.getElementById('eventList').innerHTML=data.events.filter(x=>x.name.toLowerCase().includes(q)).sort((a,b)=>a.date.localeCompare(b.date)).map(x=>`<div class="item"><div><b>${esc(x.name)}</b><small> · ${esc(x.kind||'기타')} · ${esc(x.date)}</small></div><div><button class="secondary" onclick="openForm('event',${x.id})">수정</button><button class="danger" onclick="del('event',${x.id})">삭제</button></div></div>`).join('')||'<div class="empty">등록된 일정이 없어요.</div>';
-document.getElementById('alertList').innerHTML='<b>🎒 확인할 준비물</b>'+data.supplies.filter(x=>!x.done).map(x=>`<div class="item">${esc(x.name)}</div>`).join('')+'<b>📅 다가오는 일정</b>'+data.events.filter(x=>x.date>=new Date().toISOString().slice(0,10)).map(x=>`<div class="item">${esc(x.date)} · ${esc(x.name)}</div>`).join('')}
+
+let s=(document.getElementById('supplySearch')?.value||'').toLowerCase();
+document.getElementById('supplyList').innerHTML=data.supplies.filter(x=>(x.name||'').toLowerCase().includes(s)).map(x=>`<div class="item"><label><input type="checkbox" ${x.done?'checked':''} onchange="toggle('supplies',${x.id})"> <span class="${x.done?'done':''}">${esc(x.name)}</span> <small>${esc(x.date||'')}</small></label><button class="secondary" onclick="openForm('supply',${x.id})">수정</button><button class="danger" onclick="del('supply',${x.id})">삭제</button></div>`).join('')||'<div class="empty">등록된 준비물이 없어요.</div>';
+
+let m=(document.getElementById('materialSearch')?.value||'').toLowerCase();
+document.getElementById('materialList').innerHTML=data.materials.filter(x=>(x.name+x.subject).toLowerCase().includes(m)).map(x=>`<div class="item"><div><b>${esc(x.name)}</b><small> · ${esc(x.subject||'')}</small><br><small>${esc(x.note||'')}</small></div><div>${x.url?`<a href="${safeUrl(x.url)}" target="_blank" rel="noopener">열기</a>`:''} <button class="secondary" onclick="openForm('material',${x.id})">수정</button><button class="danger" onclick="del('material',${x.id})">삭제</button></div></div>`).join('')||'<div class="empty">등록된 자료가 없어요.</div>';
+
+let q=(document.getElementById('eventSearch')?.value||'').toLowerCase();
+document.getElementById('eventList').innerHTML=data.events.filter(x=>x.name.toLowerCase().includes(q)).sort((a,b)=>a.date.localeCompare(b.date)).map(x=>`<div class="item"><div><b>${esc(x.name)}</b><small> · ${esc(x.kind||'기타')} · ${esc(x.date)}</small></div><div><button class="secondary" onclick="openForm('event',${x.id})">수정</button><button class="danger" onclick="del('event',${x.id})">삭제</button></div></div>`).join('')||'<div class="empty">등록된 일정이 없어요.</div>';
+
+document.getElementById('alertList').innerHTML='<b>🎒 확인할 준비물</b>'+data.supplies.filter(x=>!x.done).map(x=>`<div class="item">${esc(x.name)}</div>`).join('')+'<b>📅 다가오는 일정</b>'+data.events.filter(x=>x.date>=new Date().toISOString().slice(0,10)).map(x=>`<div class="item">${esc(x.date)} · ${esc(x.name)}</div>`).join('');
+}
+
 function toggle(type,id){let x=data[type].find(x=>x.id===id);x.done=!x.done;save()}
 function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function safeUrl(u){return /^https?:\/\//i.test(u)?esc(u):'#'}
@@ -72,4 +120,5 @@ function clearAll(){if(confirm('모든 학교생활 데이터를 삭제할까요
 function sample(){data.lessons=[];days.forEach(d=>['국어','수학','영어','과학','사회','체육','미술'].forEach((s,i)=>data.lessons.push({id:Date.now()+Math.random(),day:d,period:i+1,subject:s,note:''})));save()}
 render();
 </script>
-</body></html> 
+</body>
+</html>
