@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>스마트 학교생활</title>
+<style>
+:root{--ink:#26334a;--muted:#718096;--line:#e7edf5;--bg:#f5f8fc;--blue:#6689e8;--lav:#f0edff;--mint:#e8f7f1;--peach:#fff1e8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif}
+.wrap{max-width:980px;margin:auto;padding:22px 18px 100px}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}.brand{font-weight:850;font-size:20px}.tag{color:var(--muted);font-size:13px}
+.hero{background:linear-gradient(120deg,#e9efff,#f6efff 60%,#fff3ec);border-radius:24px;padding:28px;display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:18px}.hero h1{font-size:27px;margin:8px 0}.hero p{color:#62718a;margin:0}.emoji{font-size:54px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}.stat,.panel{background:white;border:1px solid var(--line);border-radius:18px;padding:17px}.stat small{display:block;color:var(--muted)}.stat b{font-size:24px}
+.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0}.quick button{border:1px solid var(--line);background:white;border-radius:14px;padding:13px 8px;font-weight:700;color:var(--ink);cursor:pointer}
+.panel{margin:14px 0}.panel h2{font-size:18px;margin:0 0 5px}.desc{color:var(--muted);font-size:13px;margin:0 0 14px}
+button,.btn{border:0;border-radius:10px;padding:10px 13px;background:var(--blue);color:white;font-weight:700;cursor:pointer}button.secondary{background:#eef2fa;color:#465570}button.danger{background:#fff0f0;color:#bd5555}
+.head{display:flex;justify-content:space-between;align-items:center;gap:8px}.row{display:flex;gap:8px;flex-wrap:wrap}.field,select,textarea{border:1px solid var(--line);border-radius:10px;padding:10px;background:white;color:var(--ink);font:inherit;min-width:0}.field{flex:1}.empty{color:#9aa6b8;text-align:center;padding:18px}.item{border:1px solid var(--line);border-radius:12px;padding:11px;margin:8px 0;display:flex;justify-content:space-between;gap:10px;align-items:center}.item small{color:var(--muted)}.done{text-decoration:line-through;color:#9aa6b8}.days{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}.day{background:#f7f9fd;border-radius:12px;padding:9px;min-height:90px}.day b{font-size:13px}.lesson{font-size:12px;background:#eaf0ff;border-radius:7px;padding:5px;margin-top:5px;overflow-wrap:anywhere}
+nav{position:fixed;bottom:0;left:0;right:0;background:#ffffffed;border-top:1px solid var(--line);display:flex;justify-content:center;gap:clamp(4px,3vw,28px);padding:10px 5px;backdrop-filter:blur(12px);z-index:4}nav button{background:transparent;color:#61708a;padding:7px;font-size:12px}
+dialog{border:0;border-radius:18px;padding:22px;width:min(440px,calc(100% - 28px));box-shadow:0 20px 60px #25324a33}dialog::backdrop{background:#18243b66}dialog h3{margin-top:0}.formgrid{display:grid;gap:10px}.formgrid label{font-size:13px;color:var(--muted)}.formgrid input,.formgrid select,.formgrid textarea{width:100%;margin-top:5px}
+@media(max-width:600px){.wrap{padding:14px 12px 90px}.hero{padding:21px}.hero h1{font-size:22px}.emoji{font-size:42px}.stats{gap:7px}.stat{padding:12px}.stat b{font-size:20px}.quick{grid-template-columns:repeat(2,1fr)}.days{grid-template-columns:repeat(2,1fr)}nav{gap:0}nav button{font-size:10px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top"><div><div class="brand">🏫 스마트 학교생활</div><div class="tag">나만의 학교생활 도우미</div></div><div class="tag">✨ 오늘도 파이팅</div></header>
+<section class="hero"><div><div class="tag">👩🏻‍🎓 STUDENT LIFE</div><h1>오늘도 즐거운 학교생활!</h1><p>시간표와 준비물, 수업 자료를<br>한곳에서 관리해요.</p></div><div class="emoji">📚</div></section>
+<section class="stats">
+<div class="stat"><small>📘 오늘의 수업</small><b id="lessonCount">0</b></div>
+<div class="stat"><small>🎒 챙길 준비물</small><b id="todoCount">0</b></div>
+<div class="stat"><small>🗓️ 다가오는 일정</small><b id="eventCount">0</b></div>
+</section>
+<div class="quick"><button onclick="go('timetable')">🗓️ 시간표</button><button onclick="go('materials')">📚 수업 자료</button><button onclick="go('events')">✏️ 일정 등록</button><button onclick="go('supplies')">🎒 준비물</button></div>
+<section class="panel" id="home"><div class="head"><h2>📘 오늘의 시간표</h2><button class="secondary" onclick="go('timetable')">전체 보기 →</button></div><p class="desc">오늘 수업을 확인하고 필요한 준비물을 미리 챙겨 보세요.</p><div id="todayLessons" class="empty">등록된 수업이 없어요.</div><div class="head"><h2>🎒 오늘의 준비물</h2><button class="secondary" onclick="go('supplies')">관리하기 →</button></div><div id="homeSupplies" class="empty">준비물을 등록해 보세요.</div><div class="head"><h2>🗓️ 다가오는 일정</h2><button class="secondary" onclick="go('events')">더 보기 →</button></div><div id="homeEvents" class="empty">예정된 일정이 없어요.</div></section>
+<section class="panel" id="timetable"><div class="head"><h2>시간표</h2><button onclick="openForm('lesson')">＋ 수업 추가</button></div><p class="desc">요일별 수업을 등록하고 수정해요.</p><div class="days" id="timetableList"></div><p class="desc">수업 칸을 누르면 내용을 수정할 수 있어요.</p></section>
+<section class="panel" id="supplies"><div class="head"><h2>준비물</h2><button onclick="openForm('supply')">＋ 준비물 추가</button></div><p class="desc">필요한 준비물을 체크하고 빠뜨리지 않아요.</p><input class="field" id="supplySearch" placeholder="준비물 검색" oninput="render()"><div id="supplyList"></div></section>
+<section class="panel" id="materials"><div class="head"><h2>수업 자료실</h2><button onclick="openForm('material')">＋ 자료 추가</button></div><p class="desc">수업 노트, 링크, 파일 위치를 기록해요.</p><input class="field" id="materialSearch" placeholder="자료 검색" oninput="render()"><div id="materialList"></div></section>
+<section class="panel" id="events"><div class="head"><h2>일정</h2><button onclick="openForm('event')">＋ 일정 등록</button></div><p class="desc">시험, 수행평가, 과제, 약속을 관리해요.</p><input class="field" id="eventSearch" placeholder="일정 검색" oninput="render()"><div id="eventList"></div></section>
+<section class="panel" id="alerts"><h2>알림</h2><p class="desc">아직 챙기지 않은 준비물과 다가오는 일정을 모아 봐요.</p><div id="alertList"></div><p class="desc">※ 이 화면은 앱 안에서 확인하는 알림 목록이에요. 앱을 닫은 상태에서 자동 푸시 알림을 보내지는 않아요.</p></section>
+<section class="panel" id="settings"><h2>설정 및 데이터</h2><p class="desc">내 학교생활 데이터를 안전하게 관리해요.</p><p>🗓️ 기본 예시 시간표 넣기</p><p class="desc">월~금, 하루 7교시의 예시 시간표로 시간표를 채웁니다.</p><button class="secondary" onclick="sample()">시간표 넣기</button><hr style="border:0;border-top:1px solid var(--line);margin:18px 0"><p>📤 데이터 백업</p><p class="desc">시간표, 일정, 준비물, 자료를 JSON 파일로 저장합니다.</p><button class="secondary" onclick="backup()">내보내기</button><p>📥 데이터 복원</p><button class="secondary" onclick="document.getElementById('restoreFile').click()">가져오기</button><input id="restoreFile" type="file" accept=".json" hidden onchange="restore(event)"><p>🧹 예시 데이터 다시 넣기</p><button class="secondary" onclick="sample()">예시 불러오기</button><p>🗑️ 모든 데이터 삭제</p><button class="danger" onclick="clearAll()">삭제</button><hr style="border:0;border-top:1px solid var(--line);margin:18px 0"><h3>사용 안내</h3><p class="desc">이 앱은 별도 회원가입 없이 이 기기의 브라우저에 데이터를 저장합니다. 브라우저 데이터 삭제 또는 기기 변경 전에 백업 파일을 내보내세요. 자료 링크는 웹 주소를 입력하면 열 수 있습니다.</p></section>
+</div>
+<nav><button onclick="go('home')">⌂ 홈</button><button onclick="go('timetable')">▦ 시간표</button><button onclick="go('supplies')">✓ 준비물</button><button onclick="go('materials')">▤ 자료실</button><button onclick="go('events')">☷ 일정</button><button onclick="go('alerts')">♧ 알림</button><button onclick="go('settings')">⚙ 설정</button></nav>
+<dialog id="modal"><form method="dialog" id="entryForm"><h3 id="modalTitle">추가</h3><div id="formFields" class="formgrid"></div><div class="row" style="justify-content:flex-end;margin-top:16px"><button type="button" class="secondary" onclick="modal.close()">취소</button><button type="submit">저장하기</button></div></form></dialog>
+<script>
+const days=['월','화','수','목','금'];let data=JSON.parse(localStorage.getItem('schoolLifeData')||'{"lessons":[],"supplies":[],"materials":[],"events":[]}');let edit=null;
+function save(){localStorage.setItem('schoolLifeData',JSON.stringify(data));render()}
+function go(id){document.getElementById(id).scrollIntoView({behavior:'smooth',block:'start'})}
+function field(label,name,type='text',opts=''){return `<label>${label}${type==='select'?`<select name="${name}" required>${opts}</select>`:`<input name="${name}" type="${type}" ${type==='text'?'':'required'}>`}</label>`}
+function openForm(type,id=null){edit=id;let obj=id!==null?data[type+'s'].find(x=>x.id===id):{};let fields='';
+if(type==='lesson')fields=field('요일','day','select',days.map(d=>`<option ${obj.day===d?'selected':''}>${d}</option>`).join(''))+field('교시','period','number')+field('과목','subject')+field('장소 / 메모','note');
+if(type==='supply')fields=field('준비물 이름','name')+field('날짜','date','date');
+if(type==='material')fields=field('자료 이름','name')+field('과목','subject')+field('링크 / 위치','url')+field('메모','note');
+if(type==='event')fields=field('일정 이름','name')+field('날짜','date','date')+field('종류','kind','select',['시험','수행평가','과제','약속','기타'].map(x=>`<option>${x}</option>`).join(''))+field('메모','note');
+document.getElementById('modalTitle').textContent=(id!==null?'수정':'추가')+(type==='lesson'?' · 수업':type==='supply'?' · 준비물':type==='material'?' · 수업 자료':' · 일정');
+document.getElementById('formFields').innerHTML=fields;
+if(obj&&Object.keys(obj).length)Object.entries(obj).forEach(([k,v])=>{let el=document.querySelector(`[name="${k}"]`);if(el)el.value=v});
+document.getElementById('entryForm').onsubmit=e=>{e.preventDefault();let o=Object.fromEntries(new FormData(e.target));let arr=data[type+'s'];if(id!==null){Object.assign(arr.find(x=>x.id===id),o)}else arr.push({id:Date.now(),...o,done:false});save();modal.close()};modal.showModal()}
+function del(type,id){if(confirm('삭제할까요?')){data[type+'s']=data[type+'s'].filter(x=>x.id!==id);save()}}
+function render(){let today=new Date().toLocaleDateString('ko-KR',{weekday:'short'}).replace('요일','');let todays=data.lessons.filter(x=>x.day===today).sort((a,b)=>a.period-b.period);document.getElementById('lessonCount').textContent=todays.length;document.getElementById('todoCount').textContent=data.supplies.filter(x=>!x.done).length;document.getElementById('eventCount').textContent=data.events.filter(x=>x.date>=new Date().toISOString().slice(0,10)).length;
+document.getElementById('todayLessons').innerHTML=todays.length?todays.map(x=>`<div class="item"> <b>${x.period}교시 · ${esc(x.subject)}</b><small>${esc(x.note||'')}</small></div>`).join(''):'<div class="empty">오늘 등록된 수업이 없어요.</div>';
+document.getElementById('homeSupplies').innerHTML=data.supplies.filter(x=>!x.done).slice(0,3).map(x=>`<div class="item">🎒 ${esc(x.name)} <small>${esc(x.date||'')}</small></div>`).join('')||'<div class="empty">챙길 준비물이 없어요.</div>';
+document.getElementById('homeEvents').innerHTML=data.events.filter(x=>x.date>=new Date().toISOString().slice(0,10)).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,3).map(x=>`<div class="item">🗓️ ${esc(x.name)} <small>${esc(x.date)}</small></div>`).join('')||'<div class="empty">예정된 일정이 없어요.</div>';
+document.getElementById('timetableList').innerHTML=days.map(d=>`<div class="day"><b>${d}요일</b>${data.lessons.filter(x=>x.day===d).sort((a,b)=>a.period-b.period).map(x=>`<div class="lesson" onclick="openForm('lesson',${x.id})">${x.period}교시 ${esc(x.subject)}</div>`).join('')}</div>`).join('');
+let s=(document.getElementById('supplySearch')?.value||'').toLowerCase();document.getElementById('supplyList').innerHTML=data.supplies.filter(x=>x.name.toLowerCase().includes(s)).map(x=>`<div class="item"><label><input type="checkbox" ${x.done?'checked':''} onchange="toggle('supplies',${x.id})"> <span class="${x.done?'done':''}">${esc(x.name)}</span> <small>${esc(x.date||'')}</small></label><button class="secondary" onclick="openForm('supply',${x.id})">수정</button><button class="danger" onclick="del('supply',${x.id})">삭제</button></div>`).join('')||'<div class="empty">등록된 준비물이 없어요.</div>';
+let m=(document.getElementById('materialSearch')?.value||'').toLowerCase();document.getElementById('materialList').innerHTML=data.materials.filter(x=>(x.name+x.subject).toLowerCase().includes(m)).map(x=>`<div class="item"><div><b>${esc(x.name)}</b><small> · ${esc(x.subject||'')}</small><br><small>${esc(x.note||'')}</small></div><div>${x.url?`<a href="${safeUrl(x.url)}" target="_blank" rel="noopener">열기</a>`:''} <button class="secondary" onclick="openForm('material',${x.id})">수정</button><button class="danger" onclick="del('material',${x.id})">삭제</button></div></div>`).join('')||'<div class="empty">등록된 자료가 없어요.</div>';
+let q=(document.getElementById('eventSearch')?.value||'').toLowerCase();document.getElementById('eventList').innerHTML=data.events.filter(x=>x.name.toLowerCase().includes(q)).sort((a,b)=>a.date.localeCompare(b.date)).map(x=>`<div class="item"><div><b>${esc(x.name)}</b><small> · ${esc(x.kind||'기타')} · ${esc(x.date)}</small></div><div><button class="secondary" onclick="openForm('event',${x.id})">수정</button><button class="danger" onclick="del('event',${x.id})">삭제</button></div></div>`).join('')||'<div class="empty">등록된 일정이 없어요.</div>';
+document.getElementById('alertList').innerHTML='<b>🎒 확인할 준비물</b>'+data.supplies.filter(x=>!x.done).map(x=>`<div class="item">${esc(x.name)}</div>`).join('')+'<b>📅 다가오는 일정</b>'+data.events.filter(x=>x.date>=new Date().toISOString().slice(0,10)).map(x=>`<div class="item">${esc(x.date)} · ${esc(x.name)}</div>`).join('')}
+function toggle(type,id){let x=data[type].find(x=>x.id===id);x.done=!x.done;save()}
+function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function safeUrl(u){return /^https?:\/\//i.test(u)?esc(u):'#'}
+function backup(){let a=document.createElement('a'),b=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});a.href=URL.createObjectURL(b);a.download='school-life-backup.json';a.click();URL.revokeObjectURL(a.href)}
+function restore(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(!d.lessons||!d.supplies||!d.materials||!d.events)throw 0;data=d;save();alert('복원했어요!')}catch{alert('올바른 백업 파일이 아니에요.')}};r.readAsText(f)}
+function clearAll(){if(confirm('모든 학교생활 데이터를 삭제할까요?')){data={lessons:[],supplies:[],materials:[],events:[]};save()}}
+function sample(){data.lessons=[];days.forEach(d=>['국어','수학','영어','과학','사회','체육','미술'].forEach((s,i)=>data.lessons.push({id:Date.now()+Math.random(),day:d,period:i+1,subject:s,note:''})));save()}
+render();
+</script>
+</body></html>
